@@ -4,11 +4,15 @@ project(qtApp)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
+set(CMAKE_AUTOMOC ON)
 
-add_executable(qtApp test/main.cpp)
+find_package(Qt5 REQUIRED COMPONENTS Widgets Network)
 
-target_link_libraries(qtApp PRIVATE Qt5::Widgets)
+add_executable(qtApp 
+client/main.cpp
+server/server.cpp
+client/client.cpp)
+
+target_link_libraries(qtApp PRIVATE Qt5::Widgets Qt5::Network)

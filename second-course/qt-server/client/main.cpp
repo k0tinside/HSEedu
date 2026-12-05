@@ -1,9 +1,12 @@
 #include <QApplication>
-#include "toolbutton.h"
+#include "client.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
-    ToolButton button;
-    button.show();
+
+    WindowClient window;
+    window.setWindowTitle("TCP Клиент");
+    window.show();
+
     return app.exec();
 }

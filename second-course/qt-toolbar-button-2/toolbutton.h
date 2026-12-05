@@ -4,11 +4,11 @@
 #include <QToolButton>
 #include <QIcon>
 
-class QMenu; // why
+class QMenu; 
 
 class ToolButton : public QToolButton
 {
-    Q_OBJECT //why
+    Q_OBJECT 
 
 public:
     enum class IconType {
