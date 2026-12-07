@@ -7,6 +7,8 @@
     #include <QPushButton>
     #include <QLineEdit>
     #include <QLineF>
+    #include <QInputDialog>
+    #include <QKeyEvent>
 
     class Block { 
     public:
@@ -31,6 +33,14 @@
         }
 
         QPoint center() const { return rect.center(); }
+
+        QString getText() const { return text; }
+
+        void setText(const QString &newText) {
+            text = newText;
+        }
+
+        QRect getRect() const { return rect; }
 
     protected:
         QRect rect;
@@ -80,16 +90,30 @@
         void draw(QPainter &painter) {
             painter.setPen(Qt::black);
             QLineF line(from->center(), to->center());
+
+            // отрисовка направления стрелочки!
             if (line.length() < 1) return;
             painter.drawLine(line);
-            
+            QPointF tip = line.center();
+            QLineF wing1(tip, from->center());
+            wing1.setLength(15);
+            QLineF wing2 = wing1;
+            wing1.setAngle(wing1.angle() + 30);
+            wing2.setAngle(wing2.angle() - 30);
+            QVector<QPointF> points = {tip, wing1.p2(), wing2.p2()};
+            QPolygonF triangle(points);
+            painter.setBrush(Qt::black);
+            painter.drawPolygon(triangle);
         };
+
+        bool isConnected(Block *block) {
+            return (block == from) || (block == to);
+        }
 
     private:
         Block *from;
         Block *to;
     };
-
 
 
     class Canvas: public QWidget {
@@ -100,6 +124,7 @@
         QPoint lastMousePos;
         bool arrowMode = false;
         Block *arrowStart = nullptr;
+        Block *selectedBlock = nullptr;
 
     protected:
         void paintEvent(QPaintEvent *) override {
@@ -110,6 +135,11 @@
             }
             for (auto block: blocks) {
                 block->draw(painter);
+            }
+            if (selectedBlock != nullptr) {
+                painter.setBrush(Qt::NoBrush);
+                painter.setPen(QPen(Qt::blue, 2, Qt::DashLine));
+                painter.drawRect(selectedBlock->getRect());
             }
         }
 
@@ -124,6 +154,7 @@
             }
 
             if (clickedBlock == nullptr) {
+                selectedBlock = nullptr;
                 return;
             }
 
@@ -135,9 +166,12 @@
                     arrowStart = nullptr;
                 }
             } else {
+                selectedBlock = clickedBlock;
                 lastMousePos = mousePos;
                 draggedBlock = clickedBlock;
+                update();
             }
+
         }
 
         void mouseMoveEvent(QMouseEvent *event) override { 
@@ -153,8 +187,36 @@
             draggedBlock = nullptr;
         }
 
+        void mouseDoubleClickEvent(QMouseEvent *event) override {
+            QPoint mousePos = event->pos();
+            Block *clickedBlock = nullptr;
+            for (auto block: blocks) {
+                if (block->contains(mousePos)) {
+                    clickedBlock = block; 
+                    break;
+                }
+            }
+
+            if (clickedBlock == nullptr) {
+                return;
+            }
+
+            bool ok;
+            QString newText = QInputDialog::getText(this, "редактирование", "введите текст: ", QLineEdit::Normal, clickedBlock->getText(), &ok);
+            if (ok) {
+                clickedBlock->setText(newText);
+                update();
+            }
+        }
+
+        void keyPressEvent(QKeyEvent *event) override {
+            if (event->key() == Qt::Key_Delete) {
+                deleteSelected();
+            }
+        }
+
     public:
-        Canvas() {}
+        Canvas() { setFocusPolicy(Qt::StrongFocus); }
 
         ~Canvas() {
             for (auto block : blocks) {
@@ -192,6 +254,22 @@
         void changeMode(bool vkl) {
             arrowStart = nullptr;
             arrowMode = vkl;
+            selectedBlock = nullptr;
+            update();
+        }
+
+        void deleteSelected() {
+            for (int i = arrows.size() - 1; i >= 0; i--) {
+                if (arrows[i]->isConnected(selectedBlock)) {
+                    // сначала удаляем физический объект, а потом ссылку на него!
+                    delete arrows[i];
+                    arrows.removeAt(i);
+                }
+            }
+            delete selectedBlock;
+            blocks.removeOne(selectedBlock);
+            selectedBlock = nullptr;
+            update();
         }
 
     };
@@ -242,7 +320,6 @@
     private:
 
     };
-
 
 
     int main(int argc, char *argv[]) {
