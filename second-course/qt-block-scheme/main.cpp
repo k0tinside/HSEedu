@@ -149,12 +149,12 @@
             for (auto block: blocks) {
                 if (block->contains(mousePos)) {
                     clickedBlock = block; 
-                    break;
                 }
             }
 
             if (clickedBlock == nullptr) {
                 selectedBlock = nullptr;
+                update();
                 return;
             }
 
@@ -259,6 +259,7 @@
         }
 
         void deleteSelected() {
+            if (selectedBlock == nullptr) { return; }
             for (int i = arrows.size() - 1; i >= 0; i--) {
                 if (arrows[i]->isConnected(selectedBlock)) {
                     // сначала удаляем физический объект, а потом ссылку на него!
@@ -266,12 +267,11 @@
                     arrows.removeAt(i);
                 }
             }
-            delete selectedBlock;
             blocks.removeOne(selectedBlock);
+            delete selectedBlock;
             selectedBlock = nullptr;
             update();
         }
-
     };
 
 
